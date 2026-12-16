@@ -372,8 +372,19 @@ class ScanSessionAbstract(ABC):
                    LogLevels.LOG_INFO)
         mu.log("=" * table_width, LogLevels.LOG_INFO)
 
-    # same output as log but to pdf
+    # same content as the log, as an AQUADIFF-styled table
     def write_pdf_summary_page(self, c):
+        from mrbias.aquadiff_report import write_sorting_page
+        df = self.meta_data_df.copy(deep=True)
+        df['Category'] = df['Category'].replace('', np.nan)
+        if not self.display_unknown_series:
+            df['Category'] = df['Category'].replace(IMAGE_UNKNOWN_STR, np.nan)
+        df = df.dropna(subset=['Category'])
+        df = df.drop_duplicates(subset=["SeriesInstanceUID", "Category"])
+        write_sorting_page(c, df, IMAGE_UNKNOWN_STR)
+
+    # the original MR-BIAS fixed-width text version (kept for reference, no longer called)
+    def write_pdf_summary_page_mrbias(self, c):
         df = self.meta_data_df.copy(deep=True)
         df['Category'].replace('', np.nan, inplace=True)
         if not self.display_unknown_series:

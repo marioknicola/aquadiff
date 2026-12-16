@@ -862,6 +862,12 @@ class MRBIAS(object):
 
 
     def write_pdf_title_page(self, c):
+        # AQUADIFF title page: logo, version and build details, MR-BIAS credit and citations
+        from mrbias.aquadiff_report import write_title_page
+        write_title_page(c)
+
+    def write_pdf_title_page_mrbias(self, c):
+        """The original MR-BIAS title page (kept for reference, no longer called)."""
         pdf = mu.PDFSettings()
         c.setFont(pdf.font_name, pdf.font_size)  # set to a fixed width font
 
