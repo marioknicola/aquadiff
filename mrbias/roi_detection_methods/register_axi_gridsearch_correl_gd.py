@@ -80,7 +80,7 @@ class RegistrationAxialRotGridThenNBestGradDecnt(RegistrationMethodAbstract):
             moving_1 = sitk.Resample(moving, fixed_crop, tx1, sitk.sitkLinear)
             fine_tx = self.register_with_correlation_gradient_descent(fixed_crop, moving_1, centering_step=False)
             # create final combined transform and assess accuracy
-            tx_combined = sitk.Transform()
+            tx_combined = sitk.CompositeTransform(3)
             tx_combined.AddTransform(tx1)
             tx_combined.AddTransform(fine_tx)
             moving_2 = sitk.Resample(moving, fixed_crop, tx_combined, sitk.sitkLinear)
@@ -141,7 +141,7 @@ class RegistrationAxialRotGridThenNBestGradDecnt(RegistrationMethodAbstract):
         final_transform = R.Execute(fix_im, moving)
         # create composite transform which accounts for the initial rotation centre change as well
         # this is required so the mask can be correctly transformed to the target image
-        tx_combined = sitk.Transform()
+        tx_combined = sitk.CompositeTransform(3)
         tx_combined.AddTransform(final_transform)
         tx_combined.AddTransform(sitk.Transform.GetInverse(tx0))
         # return the initial shift transform (for use with recorded history), and also the final best transform if no further action wanted
@@ -180,7 +180,7 @@ class RegistrationAxialRotGridThenNBestGradDecnt(RegistrationMethodAbstract):
             trans.SetRotation(np.deg2rad(r.Flip),
                               np.deg2rad(r.NoRot),
                               np.deg2rad(r.InPlane))
-            tx_combined = sitk.Transform()
+            tx_combined = sitk.CompositeTransform(3)
             tx_combined.AddTransform(trans)
             tx_combined.AddTransform(sitk.Transform.GetInverse(tx0))
             best_tx_list.append(tx_combined)

@@ -201,10 +201,10 @@ class ShapeDiffusionNIST(ShapeDetectionMethodAbstract):
         self.tx0_mov = tx0_mov
         self.tx1_mov = tx1_mov
         # calculate transforms from moving to fixed (and vice-versa)
-        tx_mov_combined = sitk.Transform()
+        tx_mov_combined = sitk.CompositeTransform(3)
         tx_mov_combined.AddTransform(tx0_mov)
         tx_mov_combined.AddTransform(tx1_mov)
-        tx_combined = sitk.Transform()
+        tx_combined = sitk.CompositeTransform(3)
         tx_combined.AddTransform(tx0_fix)
         tx_combined.AddTransform(tx_mov_combined.GetInverse())
         self.tx_fix_2_mov = tx_combined
@@ -683,7 +683,7 @@ class ShapeDiffusionNIST(ShapeDetectionMethodAbstract):
 
         # STEP C: Rotate the moving image by the detected angle
         # ----------------------------------------------------------------------------------
-        tx_combined = sitk.Transform()
+        tx_combined = sitk.CompositeTransform(3)
         tx_combined.AddTransform(tx0_mov)
         tx_combined.AddTransform(tx1_mov)
         im1_mov = sitk.Resample(self.moving_im, im0_mov, tx_combined, sitk.sitkLinear)
