@@ -20,13 +20,18 @@ from reportlab.lib.styles import ParagraphStyle
 import mrbias.misc_utils as mu
 
 AQUADIFF_NAME = "AQUADIFF"
-AQUADIFF_TAGLINE = "Automated QUality Assurance for DIFFusion"
+AQUADIFF_TAGLINE = "Automated Quality Assurance for Diffusion"
+# the same words with the letters that make up the name in bold
+AQUADIFF_TAGLINE_MARKUP = "<b>A</b>utomated <b>Qu</b>ality <b>A</b>ssurance for <b>Diff</b>usion"
 AQUADIFF_URL = "https://github.com/marioknicola/aquadiff"
-AQUADIFF_VERSION = "0.1.0"
-AQUADIFF_VERSION_DATE = "16 December 2026"
+AQUADIFF_VERSION = "0.2.0"
+AQUADIFF_VERSION_DATE = "17 December 2026"
 
 # What AQUADIFF adds on top of MR-BIAS, newest first. Keep in step with CHANGELOG.md.
 AQUADIFF_CHANGES = [
+    ("0.2.0", "One-page summary at the front of the report, detail pages as numbered appendices (optional)"),
+    ("0.2.0", "Excel workbook per session and a master spreadsheet with one row per session, by scanner"),
+    ("0.2.0", "Protocol check: flags passes whose matrix, pixel size, slice thickness, TE or TR differ"),
     ("0.1.0", "Restyled report: AQUADIFF title page with version and build details, clearer image sorting table"),
     ("0.1.0", "GSTT Siemens MAGNETOM Vida 3T diffusion configuration and a command-line run script"),
     ("0.1.0", "Pinned, tested dependencies (requirements-lock.txt); scikit-image declared; pandas below 3"),
@@ -128,11 +133,15 @@ def draw_logo(c, x, y, height):
     c.setFillColor(ACCENT)
     c.drawString(tx + w_aqua, y + height * 0.36, "DIFF")
     w_word = w_aqua + c.stringWidth("DIFF", FONT_BOLD, word_size)
-    c.setFont(FONT, height * 0.16)
-    c.setFillColor(MUTED)
-    c.drawString(tx + height * 0.02, y + height * 0.08, AQUADIFF_TAGLINE)
+    tag_size = height * 0.16
+    tag_style = ParagraphStyle("tag", fontName=FONT, fontSize=tag_size, leading=tag_size * 1.2,
+                               textColor=MUTED)
+    tag = Paragraph(AQUADIFF_TAGLINE_MARKUP, tag_style)
+    tag_w = c.stringWidth(AQUADIFF_TAGLINE, FONT_BOLD, tag_size) + 4
+    tag.wrap(tag_w, height)
+    tag.drawOn(c, tx + height * 0.02, y + height * 0.04)
     c.restoreState()
-    return (tx - x) + max(w_word, c.stringWidth(AQUADIFF_TAGLINE, FONT, height * 0.16))
+    return (tx - x) + max(w_word, tag_w)
 
 
 def _link_text(c, x, y, text, url, font, size, colour=ACCENT):
@@ -150,14 +159,14 @@ def write_title_page(c):
 
     # header band
     c.setFillColor(ACCENT_LIGHT)
-    c.rect(0, H - H * 0.42, W, H * 0.42, stroke=0, fill=1)
-    logo_h = H * 0.16
-    draw_logo(c, left, H - H * 0.30, logo_h)
+    c.rect(0, H - H * 0.31, W, H * 0.31, stroke=0, fill=1)
+    logo_h = H * 0.15
+    draw_logo(c, left, H - H * 0.215, logo_h)
 
-    _link_text(c, left, H - H * 0.36, AQUADIFF_URL, AQUADIFF_URL, FONT, 14)
+    _link_text(c, left, H - H * 0.27, AQUADIFF_URL, AQUADIFF_URL, FONT, 14)
 
     # version control and build details
-    y = H * 0.53
+    y = H * 0.62
     c.setFont(FONT_BOLD, 16)
     c.setFillColor(DARK)
     c.drawString(left, y, "Version")
@@ -211,15 +220,15 @@ def write_title_page(c):
     ]
     body = ParagraphStyle("cite", fontName=FONT, fontSize=12, leading=16, textColor=DARK)
     yy = y - 74
-    for label, text, url in cites:
+    for k, (label, text, url) in enumerate(cites):
+        cx = left if k == 0 else x2
         c.setFont(FONT_BOLD, 12)
         c.setFillColor(ACCENT)
-        c.drawString(left, yy, label.upper())
+        c.drawString(cx, yy, label)
         p = Paragraph(text, body)
-        pw, ph = p.wrap(W * 0.70, H)
-        p.drawOn(c, left, yy - 8 - ph)
-        _link_text(c, left, yy - 8 - ph - 18, url, url, FONT, 12)
-        yy = yy - 8 - ph - 44
+        pw, ph = p.wrap(W * 0.36, H)
+        p.drawOn(c, cx, yy - 8 - ph)
+        _link_text(c, cx, yy - 8 - ph - 18, url, url, FONT, 12)
     c.showPage()
 
 
@@ -339,7 +348,7 @@ def write_sorting_page(c, df, unknown_label):
 
     c.setFont(FONT, 10)
     c.setFillColor(MUTED)
-    c.drawString(margin, margin * 0.6,
+    c.drawString(margin, margin * 0.6 + 14,
                  "Rows are grouped by image set (shaded bands). dw = diffusion-weighted, adc = scanner ADC map; "
                  "series without a category were not used in the analysis.")
     c.showPage()

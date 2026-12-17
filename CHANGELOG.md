@@ -5,6 +5,15 @@ AQUADIFF (Automated QUality Assurance for DIFFusion) is a fork of
 fork adds. Keep it in step with `AQUADIFF_CHANGES` in `mrbias/aquadiff_report.py`,
 which prints the same list on the report's title page.
 
+## 0.2.0 (17 December 2026)
+
+- One-page summary at the front of the report, detail pages as numbered appendices
+  (optional: `include_appendices` in the global config).
+- Excel workbook per session (`aquadiff_results.xlsx`) and a master spreadsheet with
+  one row per session, on an "All sessions" sheet and a sheet per scanner
+  (`master_spreadsheet`).
+- Protocol check: flags passes whose matrix, pixel size, slice thickness, TE or TR differ.
+
 ## 0.1.0 (16 December 2026)
 
 - Restyled report: AQUADIFF title page with version, code revision and library

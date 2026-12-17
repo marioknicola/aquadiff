@@ -115,9 +115,12 @@ class MRBIAS(object):
                              write_to_screen=self.write_to_screen)
         # setup the summary pdf
         pdf = mu.PDFSettings()
-        c = canvas.Canvas(os.path.join(out_dir, "mri_bias.pdf"),
-                          landscape(pdf.page_size))
-        self.write_pdf_title_page(c)
+        # AQUADIFF: detail pages go to a temporary appendix PDF; the title and summary
+        # pages are added in front of it by aquadiff_outputs.finalise()
+        appendix_pdf = os.path.join(out_dir, "_appendices.pdf")
+        c = canvas.Canvas(appendix_pdf, landscape(pdf.page_size))
+        self._aquadiff_marks = []
+        self._aquadiff_pooled_df = None
 
 
         # ===================================================================================================
@@ -181,6 +184,7 @@ class MRBIAS(object):
             t2_mse_imagesets = ss.get_t2_mse_image_sets()
             t2_star_imagesets = ss.get_t2star_image_sets()
             dw_imagesets = ss.get_dw_image_sets()
+            self._aquadiff_marks.append(("Image sorting", c.getPageNumber()))
             ss.write_pdf_summary_page(c)
         # log some basic details of the imagesets
         for t1_vir_imageset in t1_vir_imagesets:
@@ -349,6 +353,7 @@ class MRBIAS(object):
                     # detect the ROIs and store the masks on the target image
                     roi_detector.detect()
                 # add a summary page to the PDF
+                self._aquadiff_marks.append(("Vial detection, %s" % geom_image.get_label(), c.getPageNumber()))
                 roi_detector.write_pdf_summary_page(c)
                 # store detector
                 roi_detectors[geom_image.get_label()] = roi_detector
@@ -501,6 +506,7 @@ class MRBIAS(object):
                                                                 exclusion_label=exclusion_label)
                 if mdl is not None:
                     # add summary page to pdf
+                    self._aquadiff_marks.append(("Curve fits, %s" % mdl.get_imageset_name(), c.getPageNumber()))
                     mdl.write_pdf_summary_pages(c, is_system=True,
                                                 include_pmap_pages=include_roi_pmap_pages)
                     # write the data output
@@ -552,6 +558,7 @@ class MRBIAS(object):
                                                                 centre_offset_2D_list=centre_offset_2D_list)
                 if mdl is not None:
                     # add summary page to pdf
+                    self._aquadiff_marks.append(("Curve fits, %s" % mdl.get_imageset_name(), c.getPageNumber()))
                     mdl.write_pdf_summary_pages(c, is_system=True,
                                                 include_pmap_pages=include_roi_pmap_pages)
                     # write the data output
@@ -597,6 +604,7 @@ class MRBIAS(object):
                                                                exclusion_label=exclusion_label)
                 if mdl is not None:
                     # add summary page to pdf
+                    self._aquadiff_marks.append(("Curve fits, %s" % mdl.get_imageset_name(), c.getPageNumber()))
                     mdl.write_pdf_summary_pages(c, is_system=True,
                                                 include_pmap_pages=include_roi_pmap_pages)
                     # write the data output
@@ -643,6 +651,7 @@ class MRBIAS(object):
                                                                  exclusion_label=exclusion_label)
                 if mdl is not None:
                     # add summary page to pdf
+                    self._aquadiff_marks.append(("Curve fits, %s" % mdl.get_imageset_name(), c.getPageNumber()))
                     mdl.write_pdf_summary_pages(c, is_system=True,
                                                 include_pmap_pages=include_roi_pmap_pages)
                     # write the data output
@@ -700,6 +709,7 @@ class MRBIAS(object):
                     dw_2param_mdl_list.append(mdl)
                 if mdl is not None:
                     # add summary page to pdf
+                    self._aquadiff_marks.append(("Curve fits, %s" % mdl.get_imageset_name(), c.getPageNumber()))
                     mdl.write_pdf_summary_pages(c,
                                                 is_system=False,
                                                 include_pmap_pages=include_roi_pmap_pages)
@@ -741,8 +751,15 @@ class MRBIAS(object):
         if len(dw_2param_mdl_list):
             #summary page in the pdf per model
             self.write_pdf_aggregated_diffusion_page(dw_2param_mdl_list, c, out_dir)
-        # close the summary pdf
+        # close the detail (appendix) pdf, then build the AQUADIFF report, workbook and master row
         c.save()
+        from mrbias import aquadiff_outputs
+        try:
+            aquadiff_outputs.finalise(self, out_dir, appendix_pdf, ss, dw_2param_mdl_list,
+                                      self._aquadiff_pooled_df, self._aquadiff_marks)
+        except Exception as e:
+            mu.log("AQUADIFF: could not build the report/spreadsheets: %s" % e, LogLevels.LOG_ERROR)
+            raise
         # close the logger
         mu.detatch_logger()
 
@@ -759,7 +776,7 @@ class MRBIAS(object):
         comb_df = pd.concat(df_list, ignore_index=True)
         sorted_df = comb_df.sort_values(by='RoiIndex', ascending=True)
         pooled_df = sorted_df.groupby('RoiLabel')['ADC (mean)'].agg(['mean', 'std'])
-        pooled_df = pooled_df.sort_values(by='RoiLabel', key=lambda x: x.str.extract('(\d+)', expand=False).astype(int))
+        pooled_df = pooled_df.sort_values(by='RoiLabel', key=lambda x: x.str.extract(r'(\d+)', expand=False).astype(int))
         pooled_df['RC_st'] = 2.77 * pooled_df.iloc[:, 1]  # Assuming column 1 is ADC
         pooled_df['CV_st'] = 100 * pooled_df.iloc[:, 1] / pooled_df.iloc[:, 0]
         df_list[0] = df_list[0].set_index('RoiLabel')
@@ -773,6 +790,14 @@ class MRBIAS(object):
         # print the pooled dataframe
         mu.log("Summary metric dataframe \n (%s)" %
                    pooled_df, LogLevels.LOG_INFO)
+
+        # AQUADIFF: keep the pooled metrics for the summary page and spreadsheets, write the CSV,
+        # and skip the old monospaced repeatability page (replaced by the summary page)
+        self._aquadiff_pooled_df = pooled_df.copy()
+        summary_datafilename = os.path.join(data_dir, "repeatability_metrics.csv")
+        mu.log("Writing repeatability metrics data to %s" % summary_datafilename, LogLevels.LOG_INFO)
+        pooled_df.to_csv(summary_datafilename)
+        return pooled_df
 
         # write summary metrics to table in PDF
         # prepare PDF

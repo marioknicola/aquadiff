@@ -20,5 +20,5 @@ setup(
                             "roi_reference_values/caliber_system_phantom/batch2p5_sn_gte_130-0133/*.csv",
                             "roi_detection_templates/siemens_skyra_3p0T/dicom/*",
                             "roi_detection_templates/siemens_skyra_3p0T/*.yaml"]},
-   install_requires=['Pillow', 'lmfit', 'SimpleITK>=2.0', 'numpy', 'pandas<3.0', 'scipy', 'pyyaml', 'pydicom', 'matplotlib', 'seaborn', 'reportlab', 'scikit-image'], #external packages as dependencies
+   install_requires=['Pillow', 'lmfit', 'SimpleITK>=2.0', 'numpy', 'pandas<3.0', 'scipy', 'pyyaml', 'pydicom', 'matplotlib', 'seaborn', 'reportlab', 'scikit-image', 'pypdf', 'openpyxl'], #external packages as dependencies
 )

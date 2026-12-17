@@ -4,6 +4,10 @@
 global:
   output_directory: "output" # use forward slashes in filepath
   overwrite_existing_output: True
+  # AQUADIFF report and spreadsheet options
+  include_appendices: True             # False gives a 2-page report (title + summary); detail pages are left out
+  master_spreadsheet: "output/AQUADIFF_QA_master.xlsx"  # one row per session, a sheet per scanner; "" to switch off
+  bias_grade_bands_percent: [5, 10, 30] # |bias| upper limits for Excellent, Good, Poor (above the last = Very poor); provisional local bands
 
 # ====================================================================================================================
 # PHANTOM/EXPERIMENT configuration
