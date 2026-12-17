@@ -328,8 +328,8 @@ def _stamp_footers(pdf_path, info, sections, n_front):
     for i, page in enumerate(writer.pages):
         w, h = float(page.mediabox.width), float(page.mediabox.height)
         buf = io.BytesIO()
-        if i == 0:
-            continue  # no footer on the title page
+        if i == n - 1:
+            continue  # no footer on the title/version page (last page)
         oc = rl_canvas.Canvas(buf, pagesize=(w, h))
         oc.setFont(ar.FONT, 9)
         oc.setFillColor(ar.MUTED)
@@ -481,31 +481,42 @@ def finalise(mrbias_obj, out_dir, appendix_pdf, ss, dw_mdl_list, pooled_df, mark
     report_path = os.path.join(out_dir, "aquadiff_report.pdf")
 
     have_summary = pooled_df is not None and len(dw_mdl_list) > 0
-    n_front = 2 if have_summary else 1
+    # page order: summary, appendices (MR-BIAS detail pages), then the title/version page at the back
+    from pypdf import PdfWriter, PdfReader
+    n_front = 1 if have_summary else 0
     sections = _appendix_sections(marks, n_front) if include_appendices else []
+    n_app = len(PdfReader(appendix_pdf).pages) if include_appendices else 0
+    about_page = n_front + n_app + 1
     pdf = mu.PDFSettings()
     front_path = os.path.join(out_dir, "_front.pdf")
-    c = rl_canvas.Canvas(front_path, pagesize=(pdf.page_width, pdf.page_height))
-    ar.write_title_page(c)
+    back_path = os.path.join(out_dir, "_back.pdf")
     info = session_info(ss, mrbias_obj.experiment_config, len(dw_mdl_list))
     info["Reference values"] = getattr(mrbias_obj, "_aquadiff_reference", None) or "-"
     vt, proto_tab, warnings = None, pd.DataFrame(), []
     if have_summary:
+        c = rl_canvas.Canvas(front_path, pagesize=(pdf.page_width, pdf.page_height))
         vt = vial_table(pooled_df, bands)
         proto_tab, warnings = protocol_checks(ss)
         index = ["<b>%s</b> &nbsp;%s, page %d" % (L, name, p) for L, name, p in sections]
+        if not sections:
+            index.append("Detail pages not included in this report")
+        index.append("Version, changes and credits, page %d" % about_page)
         write_summary_page(c, info, vt, bands, warnings, index)
+        c.save()
+    c = rl_canvas.Canvas(back_path, pagesize=(pdf.page_width, pdf.page_height))
+    ar.write_title_page(c)
     c.save()
 
-    from pypdf import PdfWriter, PdfReader
     w = PdfWriter()
-    for pth in [front_path] + ([appendix_pdf] if include_appendices else []):
+    parts = ([front_path] if have_summary else []) + ([appendix_pdf] if include_appendices else []) + [back_path]
+    for pth in parts:
         for page in PdfReader(pth).pages:
             w.add_page(page)
     with open(report_path, "wb") as f:
         w.write(f)
-    os.remove(front_path)
-    os.remove(appendix_pdf)
+    for pth in (front_path, back_path, appendix_pdf):
+        if os.path.exists(pth):
+            os.remove(pth)
     _stamp_footers(report_path, info, sections, n_front)
     mu.log("AQUADIFF: report written to %s" % report_path, LogLevels.LOG_INFO)
 

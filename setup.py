@@ -5,7 +5,7 @@ from setuptools import setup
 
 setup(
    name='aquadiff',
-   version='0.3.0',
+   version='0.3.1',
    description='AQUADIFF (Automated Quality Assurance for Diffusion): diffusion MRI QA with the CaliberMRI diffusion phantom, built on MR-BIAS by James Korte et al.',
    license_files = ('LICENSE',),
    author='MR-BIAS: James Korte et al.; AQUADIFF fork: GSTT MR Physics',

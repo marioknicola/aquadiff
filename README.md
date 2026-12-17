@@ -14,9 +14,9 @@ QA; the validation plan compares it with qCal. The logo is a placeholder.
 
 What AQUADIFF adds is listed in [CHANGELOG.md](CHANGELOG.md). In short:
 
-- **Report**: a one-page summary (overall grade, vial table, bias chart, protocol checks) after a
-  title page with version and build details; the MR-BIAS detail pages follow as appendices,
-  or can be left out.
+- **Report**: a one-page summary first (overall grade, vial table, bias chart, protocol checks);
+  the MR-BIAS detail pages follow as appendices, or can be left out; version, changes and
+  credits are on the last page.
 - **Spreadsheets**: an Excel workbook per session and a master spreadsheet with one row per
   session, with a sheet per scanner, for tracking results over time.
 - **Reference values**: our phantom's own certificate (serial 128-0258), with the reference
@@ -44,17 +44,21 @@ python -m pip install -r requirements-lock.txt      # tested versions (or requir
 python examples/gstt/run_gstt_diffusion.py <dicom_directory> [config.yaml]
 ```
 
+Full step-by-step instructions and a description of every output are in the
+[AQUADIFF user guide](documentation/aquadiff_user_guide.md).
+
 Output goes to the config's `output_directory`, in a sub-folder per session:
 
 | File | Contents |
 |---|---|
-| `aquadiff_report.pdf` | Title page, one-page summary, detail pages as appendices |
+| `aquadiff_report.pdf` | One-page summary first, detail pages as appendices, version and credits on the last page |
 | `aquadiff_results.xlsx` | Summary, per-pass fits, protocol checks, image sorting, run info |
 | `repeatability_metrics.csv` | Mean ADC, SD, RC, CV and bias per vial |
 | `mri_bias.log` | Full analysis log |
 
-The master spreadsheet (`master_spreadsheet` in the config) gains one row per session; re-running
-a session updates its row.
+Each run also adds one summary row for the session to the master spreadsheet
+(`master_spreadsheet` in the config), on an "All sessions" sheet and a sheet per scanner, for
+tracking QA results over time. Re-running a session updates its row instead of duplicating it.
 
 ### AQUADIFF configuration options
 

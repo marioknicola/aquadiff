@@ -5,6 +5,12 @@ AQUADIFF (Automated QUality Assurance for DIFFusion) is a fork of
 fork adds. Keep it in step with `AQUADIFF_CHANGES` in `mrbias/aquadiff_report.py`,
 which prints the same list on the report's title page.
 
+## 0.3.1 (17 December 2026)
+
+- Report page order: summary first, appendices, then the version, changes and credits page last.
+- New [AQUADIFF user guide](documentation/aquadiff_user_guide.md): how to run AQUADIFF and what
+  every output, including the master spreadsheet, contains.
+
 ## 0.3.0 (17 December 2026)
 
 - Reference ADC values from the CaliberMRI certificate of our phantom (128-0258, 3.0 T,
