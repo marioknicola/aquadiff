@@ -440,10 +440,26 @@ class ReferencePhantomDiffusion(ReferencePhantomAbstract):
                        "exceeds the temperature tolerance (%0.2f deg celsuis)" % (nearest_temp, self.temp_error_tol),
                        LogLevels.LOG_WARNING)
             T_arr = np.array(df_roi["Temp (C)"], dtype=float)
-            adc_value = df_roi[np.isclose(T_arr, nearest_temp)]["ADC reported (um^2/s)"].values[0]
-            adc_value_uncertainty = None
-            if ("ADC Uncertainty (um^2/sec)" in df_roi.columns):
-                adc_value_uncertainty = df_roi[np.isclose(T_arr, nearest_temp)]["ADC Uncertainty (um^2/sec)"].values[0]
+            has_unc = "ADC Uncertainty (um^2/sec)" in df_roi.columns
+            if T_arr.min() <= self.temperature <= T_arr.max():
+                # AQUADIFF: linear interpolation between the bracketing reference temperatures
+                # (as CaliberMRI does within each whole degree); exact rows are returned unchanged
+                order = np.argsort(T_arr)
+                adc_arr = np.array(df_roi["ADC reported (um^2/s)"], dtype=float)[order]
+                adc_value = float(np.interp(self.temperature, T_arr[order], adc_arr))
+                adc_value_uncertainty = None
+                if has_unc:
+                    unc_arr = np.array(df_roi["ADC Uncertainty (um^2/sec)"], dtype=float)[order]
+                    adc_value_uncertainty = float(np.interp(self.temperature, T_arr[order], unc_arr))
+                self.temperature_method = "interpolated at %.1f C" % self.temperature
+            else:
+                adc_value = df_roi[np.isclose(T_arr, nearest_temp)]["ADC reported (um^2/s)"].values[0]
+                adc_value_uncertainty = None
+                if has_unc:
+                    adc_value_uncertainty = df_roi[np.isclose(T_arr, nearest_temp)]["ADC Uncertainty (um^2/sec)"].values[0]
+                self.temperature_method = "nearest table row (%.1f C), outside the table range" % nearest_temp
+                mu.log("ReferencePhantomDiffusion::load_adc_values() - temperature %.1f C is outside the reference "
+                       "table; using the nearest row (%.1f C)" % (self.temperature, nearest_temp), LogLevels.LOG_WARNING)
             self.ref_rois[roi_label] = ReferenceROI(roi_label,
                                                     value=adc_value,
                                                     units="x10^-6 mm^2/s",
@@ -483,6 +499,29 @@ class ReferencePhantomDiffusion1(ReferencePhantomDiffusion):
                                     "dw_roi_2": 0.0,
                                     "dw_roi_1": 0.0}
         return adc_concentration_roi_map
+
+
+class ReferencePhantomDiffusionCertificate(ReferencePhantomDiffusion):
+    """AQUADIFF: reference ADC values from the certificate of one specific phantom, stored in
+    roi_reference_values/diffusion_phantom/sn_<serial>/DW_<field>T_*.csv (e.g. DW_3T_..., DW_1p5T_...)."""
+    @staticmethod
+    def find_reference_file(serial_number, field_strength):
+        d = os.path.join(mu.reference_phantom_values_directory(), "diffusion_phantom", "sn_%s" % serial_number)
+        tag = "1p5T" if mu.isclose(field_strength, 1.5, abs_tol=0.01) else \
+            ("3T" if mu.isclose(field_strength, 3.0, abs_tol=0.01) else None)
+        if tag is None or not os.path.isdir(d):
+            return None
+        hits = sorted(f for f in os.listdir(d) if f.startswith("DW_%s_" % tag) and f.endswith(".csv"))
+        return os.path.join(d, hits[-1]) if hits else None
+
+    def __init__(self, field_strength, temperature=None, serial_number=None):
+        adc_reference_file = self.find_reference_file(serial_number, field_strength)
+        mu.log("ReferencePhantomDiffusionCertificate::__init__() [%s, %0.1f T, %s deg. celsius] %s" %
+               (serial_number, field_strength, temperature, adc_reference_file), LogLevels.LOG_INFO)
+        super().__init__(PhantomOptions.DIFFUSION_PHANTOM_CALIBER_BATCH1, field_strength,
+                         adc_reference_file,
+                         ReferencePhantomDiffusion1.get_adc_concentration_roi_map(),
+                         temperature, serial_number)
 
 
 class ReferencePhantomCalibreSystem1(ReferencePhantomCaibreSystem):

@@ -302,7 +302,7 @@ def write_summary_page(c, info, vt, bands, warnings, appendix_index):
     band_txt = ", ".join(u"%s \u2264 %g%%" % (n, b) for n, b in zip(GRADE_NAMES, bands)) + \
         ", %s above" % GRADE_NAMES[len(bands)]
     block(m, "Session", [
-        "<b>Phantom:</b> %s (reference values for this serial)" % info["Phantom"],
+        "<b>Phantom:</b> %s &nbsp; <b>Reference:</b> %s" % (info["Phantom"], info["Reference values"]),
         "<b>Scanner serial:</b> %s &nbsp; <b>Site:</b> %s" % (info["Scanner serial"] or "-", info["Institution"] or "-"),
         "<b>Analysed:</b> %s with AQUADIFF v%s (%s)" % (info["Analysed"], info["AQUADIFF version"],
                                                        info["Code revision"]),
@@ -419,7 +419,7 @@ def write_workbook(path, info, vt, per_pass, proto_tab, warnings, sorting_df):
 def master_row(info, vt, warnings, report_path):
     row = {"Scan date": info["Scan date"], "Scan time": info["Scan time"], "Scanner": info["Scanner"],
            "Scanner serial": info["Scanner serial"], "Field strength (T)": info["Field strength (T)"],
-           "Institution": info["Institution"], "Phantom": info["Phantom"],
+           "Institution": info["Institution"], "Phantom": info["Phantom"], "Reference values": info["Reference values"],
            "Temperature (C)": info["Temperature (C)"], "Overall grade": max(vt["Grade"], key=GRADE_NAMES.index),
            "Largest |bias| (%)": round(float(np.abs(vt["Bias (%)"]).max()), 2),
            "Largest CV (%)": round(float(vt["CV (%)"].max()), 3)}
@@ -488,6 +488,7 @@ def finalise(mrbias_obj, out_dir, appendix_pdf, ss, dw_mdl_list, pooled_df, mark
     c = rl_canvas.Canvas(front_path, pagesize=(pdf.page_width, pdf.page_height))
     ar.write_title_page(c)
     info = session_info(ss, mrbias_obj.experiment_config, len(dw_mdl_list))
+    info["Reference values"] = getattr(mrbias_obj, "_aquadiff_reference", None) or "-"
     vt, proto_tab, warnings = None, pd.DataFrame(), []
     if have_summary:
         vt = vial_table(pooled_df, bands)

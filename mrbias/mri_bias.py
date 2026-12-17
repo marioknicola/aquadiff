@@ -121,6 +121,7 @@ class MRBIAS(object):
         c = canvas.Canvas(appendix_pdf, landscape(pdf.page_size))
         self._aquadiff_marks = []
         self._aquadiff_pooled_df = None
+        self._aquadiff_reference = None
 
 
         # ===================================================================================================
@@ -430,9 +431,24 @@ class MRBIAS(object):
                                                                         serial_number=phantom_sn)  # Celsius
             # select the reference diffusion phantom
             elif ph_model_num == "128":
-                ref_phan = phantom.ReferencePhantomDiffusion1(field_strength=field_strength,  # Tesla
-                                                              temperature=temperature_celsius,
-                                                              serial_number=phantom_sn)  # Celsius
+                # AQUADIFF: use this phantom's own certificate values when we have them
+                if phantom.ReferencePhantomDiffusionCertificate.find_reference_file(phantom_sn, field_strength):
+                    ref_phan = phantom.ReferencePhantomDiffusionCertificate(field_strength=field_strength,
+                                                                            temperature=temperature_celsius,
+                                                                            serial_number=phantom_sn)
+                    self._aquadiff_reference = "own certificate"
+                else:
+                    mu.log("MR-BIAS::analyse(): no certificate values for diffusion phantom %s at %.1f T, "
+                           "falling back to the MR-BIAS 128-0155 reference values" % (phantom_sn, field_strength),
+                           LogLevels.LOG_WARNING)
+                    ref_phan = phantom.ReferencePhantomDiffusion1(field_strength=field_strength,  # Tesla
+                                                                  temperature=temperature_celsius,
+                                                                  serial_number=phantom_sn)  # Celsius
+                    self._aquadiff_reference = ("MR-BIAS values for 128-0155" if phantom_sn == "128-0155"
+                                                else "NOT this phantom: MR-BIAS 128-0155 values used")
+                method = getattr(ref_phan, "temperature_method", None)
+                if method:
+                    self._aquadiff_reference += ", " + method.replace(" C", " \u00b0C")
         elif phantom_maker == "eurospin":
             if phantom_type == "relaxometry":
                 ref_phan = phantom.ReferencePhantomEurospinRelaxometry1(field_strength=field_strength,  # Tesla

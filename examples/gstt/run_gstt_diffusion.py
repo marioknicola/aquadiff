@@ -1,11 +1,12 @@
-"""Run MRBIAS (AQUADIFF fork) diffusion analysis on one GSTT phantom session.
+"""Run an AQUADIFF diffusion QA analysis on one GSTT phantom session.
 
 Usage:
     python run_gstt_diffusion.py <dicom_directory> [config.yaml]
 
 Default config: config/gstt/diffusion_gstt_siemens_vida_3T.yaml
 Set temperature_celsius in the config from the phantom thermometer first.
-Output (PDF report, CSVs, log) goes to the config's output_directory.
+Output (aquadiff_report.pdf, aquadiff_results.xlsx, CSVs, log) goes to the config's
+output_directory; the master spreadsheet is updated too.
 """
 import sys
 from pathlib import Path

@@ -24,11 +24,12 @@ AQUADIFF_TAGLINE = "Automated Quality Assurance for Diffusion"
 # the same words with the letters that make up the name in bold
 AQUADIFF_TAGLINE_MARKUP = "<b>A</b>utomated <b>Qu</b>ality <b>A</b>ssurance for <b>Diff</b>usion"
 AQUADIFF_URL = "https://github.com/marioknicola/aquadiff"
-AQUADIFF_VERSION = "0.2.0"
+AQUADIFF_VERSION = "0.3.0"
 AQUADIFF_VERSION_DATE = "17 December 2026"
 
 # What AQUADIFF adds on top of MR-BIAS, newest first. Keep in step with CHANGELOG.md.
 AQUADIFF_CHANGES = [
+    ("0.3.0", "Reference ADC from our phantom's certificate (128-0258), interpolated linearly to the phantom temperature"),
     ("0.2.0", "One-page summary at the front of the report, detail pages as numbered appendices (optional)"),
     ("0.2.0", "Excel workbook per session and a master spreadsheet with one row per session, by scanner"),
     ("0.2.0", "Protocol check: flags passes whose matrix, pixel size, slice thickness, TE or TR differ"),

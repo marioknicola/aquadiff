@@ -1,27 +1,97 @@
-# Welcome to MR-BIAS!
-[![PyPI Downloads](https://img.shields.io/pypi/dm/mrbias.svg?label=PyPI%20downloads)](
-https://pypi.org/project/mrbias/)
-[![Relaxometry Paper](https://img.shields.io/badge/Relaxometry_DOI-10.1088%2F1361--6560%2Facbcbb-blue)](
-https://doi.org/10.1088/1361-6560/acbcbb)
-[![Diffusion Paper](https://img.shields.io/badge/Diffusion_DOI-10.1007%2Fs10334--025--01252--4-blue)](
-https://doi.org/10.1007/s10334-025-01252-4)
+<p align="center">
+  <img src="assets/aquadiff_logo.png" alt="AQUADIFF logo (placeholder)" width="520">
+</p>
 
-Magnetic Resonance BIomarker Assessment Software (MR-BIAS) is an automated tool for extracting quantitative MR parameters from phantom images. The software has been developed and tested for use on the following phantoms:
-* Relaxometry phantoms such as the [ISMRM/NIST system phantom](https://doi.org/10.1002/mrm.28779) and the [Eurospin TO5 phantom](https://leedstestobjects.com/index.php/phantom/magiq-set-to1-to5/)
-* Diffusion phantoms such as the [NIST/NCI/RSNA/QIBA diffusion phantom](https://qmri.com/product/diffusion-phantom/)
+# AQUADIFF
 
-## Getting started
-An overview of the motivation and basic usage details of the software are discussed in [a presentation at the ESMRMB MRITogether conference](https://www.youtube.com/watch?v=QgFzDnjO4Jw&list=PLeDygc8TN_J65c0jM0ms__diTMylbEk9l&index=14&t=18m14s). We have put together [a range of tutorials ](./documentation/tutorials.md), including the following which are aimed at getting people started with using MR-BIAS: 
+**A**utomated **Qu**ality **A**ssurance for **Diff**usion: diffusion-weighted MRI quality
+assurance with the CaliberMRI (NIST/NCI/RSNA/QIBA) Model 128 diffusion phantom.
 
-- [Tutorial 1: Installation instructions](./documentation/how_to_install.md)
-- [Tutorial 2: How to analyse relaxometry images](./documentation/basic_analysis_relaxometry.md)
-- [Tutorial 3: How to analyse diffusion images](./documentation/basic_analysis_diffusion.md)
+AQUADIFF is an in-house fork of [MR-BIAS](https://github.com/JamesCKorte/mrbias) v2.0.0 by
+James C Korte and colleagues, developed by the MR Physics team at Guy's and St Thomas' NHS
+Foundation Trust (GSTT). It is a work in progress and has not yet been validated for clinical
+QA; the validation plan compares it with qCal. The logo is a placeholder.
 
-Please [contact us](./documentation/contact.md) if you have any questions, would like help getting the software working on your data, or are keen to contribute to the project.
+What AQUADIFF adds is listed in [CHANGELOG.md](CHANGELOG.md). In short:
 
+- **Report**: a one-page summary (overall grade, vial table, bias chart, protocol checks) after a
+  title page with version and build details; the MR-BIAS detail pages follow as appendices,
+  or can be left out.
+- **Spreadsheets**: an Excel workbook per session and a master spreadsheet with one row per
+  session, with a sheet per scanner, for tracking results over time.
+- **Reference values**: our phantom's own certificate (serial 128-0258), with the reference
+  ADC interpolated linearly to the phantom temperature.
+- **Protocol check**: flags DWI passes whose matrix, pixel size, slice thickness, TE or TR differ.
+- **Compatibility**: SimpleITK 2.x fix, pinned and declared dependencies.
+
+Scanners supported first: Siemens (MAGNETOM Vida, Sola). Philips is not in scope yet.
+
+## Quick start
+
+```bash
+git clone https://github.com/marioknicola/aquadiff.git
+cd aquadiff
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m pip install -r requirements-lock.txt      # tested versions (or requirements.txt)
+```
+
+1. Read the phantom temperature from the liquid-crystal thermometer on the T1 temperature
+   series (pre and post), and set `temperature_celsius` in
+   [config/gstt/diffusion_gstt_siemens_vida_3T.yaml](config/gstt/diffusion_gstt_siemens_vida_3T.yaml).
+2. Run the analysis on one session's DICOM folder:
+
+```bash
+python examples/gstt/run_gstt_diffusion.py <dicom_directory> [config.yaml]
+```
+
+Output goes to the config's `output_directory`, in a sub-folder per session:
+
+| File | Contents |
+|---|---|
+| `aquadiff_report.pdf` | Title page, one-page summary, detail pages as appendices |
+| `aquadiff_results.xlsx` | Summary, per-pass fits, protocol checks, image sorting, run info |
+| `repeatability_metrics.csv` | Mean ADC, SD, RC, CV and bias per vial |
+| `mri_bias.log` | Full analysis log |
+
+The master spreadsheet (`master_spreadsheet` in the config) gains one row per session; re-running
+a session updates its row.
+
+### AQUADIFF configuration options
+
+In the `global` section of the config file:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `include_appendices` | `True` | `False` gives a two-page report (title and summary) |
+| `master_spreadsheet` | `<output_directory>/AQUADIFF_QA_master.xlsx` | Path of the master spreadsheet; `""` switches it off |
+| `bias_grade_bands_percent` | `[5, 10, 30]` | Upper limits of \|bias\| for Excellent, Good and Poor; above the last is Very poor. Provisional local bands |
+
+### Phantom reference values
+
+Certificate values live in `mrbias/roi_reference_values/diffusion_phantom/sn_<serial>/` as
+`DW_3T_*.csv` (and `DW_1p5T_*.csv` where available). AQUADIFF uses them when
+`phantom_serial_number` matches; otherwise it falls back to the MR-BIAS values for phantom
+128-0155 and says so on the summary page. The same folder holds the thermometer cells' measured
+transition temperatures.
+
+## MR-BIAS documentation
+
+The upstream MR-BIAS tutorials still apply to the analysis pipeline:
+
+- [Installation](./documentation/how_to_install.md)
+- [How to analyse diffusion images](./documentation/basic_analysis_diffusion.md)
+- [Writing a configuration file](./documentation/writing_a_config_file.md) and
+  [all configuration options](./documentation/configuration_options_all.md)
+- [Adding a new scanner](./documentation/adding_a_new_scanner.md) and
+  [an ROI template](./documentation/adding_a_roi_template.md)
+
+## Credit and licence
+
+AQUADIFF is built on MR-BIAS and keeps its BSD-3-Clause licence ([LICENSE](LICENSE)). Questions
+about AQUADIFF go to the AQUADIFF maintainers, not to the MR-BIAS authors.
 
 ## Citation
-If you find the software useful for your research, please reference the following open-access journal articles:
+If you use AQUADIFF, please cite the MR-BIAS papers it is built on:
 
 *Korte, J.C., Chin, Z., Carr, M., Holloway, L. and Franich, R.D.*, 2023. [Magnetic resonance biomarker assessment software (MR-BIAS): an automated open-source tool for the ISMRM/NIST system phantom](https://doi.org/10.1088/1361-6560/acbcbb). Physics in Medicine and Biology.
 

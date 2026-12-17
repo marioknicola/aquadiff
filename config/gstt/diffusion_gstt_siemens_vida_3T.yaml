@@ -15,9 +15,9 @@ global:
 phantom_experiment:
   phantom_manufacturer: "caliber_mri" # options include [caliber_mri]
   phantom_type: "diffusion_phantom"      # options include [system_phantom, diffusion_phantom]
-  phantom_serial_number: "128-0155"   # for CalibreMRI phantoms SN has format XXX-XXXX
+  phantom_serial_number: "128-0258"   # GSTT phantom; certificate values in mrbias/roi_reference_values/diffusion_phantom/sn_128-0258
   field_strength_tesla: 3.0           # options include [1.5, 3.0]
-  temperature_celsius: 20.0          # SET FROM THE PHANTOM THERMOMETER (T1 temp scans, pre and post); matched to nearest reference row
+  temperature_celsius: 20.0          # SET FROM THE PHANTOM THERMOMETER (T1 temp scans, pre and post); reference ADC interpolated linearly
 
 
 # ====================================================================================================================
