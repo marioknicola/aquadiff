@@ -60,6 +60,26 @@ Each run also adds one summary row for the session to the master spreadsheet
 (`master_spreadsheet` in the config), on an "All sessions" sheet and a sheet per scanner, for
 tracking QA results over time. Re-running a session updates its row instead of duplicating it.
 
+### Example output
+
+From the first test scan: CaliberMRI phantom 128-0258 on a Siemens MAGNETOM Vida 3T,
+11 Dec 2026, four DWI passes (b = 0, 500, 1000, 1500, 2000 s/mm²), temperature entered as 20 °C.
+
+**Page 1 of the report: the QA summary.** Overall grade, worst bias, repeatability, and per-vial
+ADC against the phantom's own certificate (session details and protocol checks follow below it on the page).
+
+![AQUADIFF summary page for the Vida pilot](documentation/assets/examples/summary_page.png)
+
+**Appendix: vial detection.** The 13 vials are found automatically on the b = 0 image, with no
+manual ROI placement.
+
+![Automatic vial detection](documentation/assets/examples/vial_detection.png)
+
+**Appendix: curve fits.** Mono-exponential fit of mean ROI signal against b-value for every vial,
+with fitted and reference ADC.
+
+![ADC curve fits for pass 1](documentation/assets/examples/curve_fits.png)
+
 ### AQUADIFF configuration options
 
 In the `global` section of the config file:
