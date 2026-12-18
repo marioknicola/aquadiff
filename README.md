@@ -24,7 +24,7 @@ What AQUADIFF adds is listed in [CHANGELOG.md](CHANGELOG.md). In short:
 - **Protocol check**: flags DWI passes whose matrix, pixel size, slice thickness, TE or TR differ.
 - **Compatibility**: SimpleITK 2.x fix, pinned and declared dependencies.
 
-Scanners supported first: Siemens (MAGNETOM Vida, Sola). Philips is not in scope yet.
+Scanners supported at the moment: Siemens Vida and Sola).
 
 ## Quick start
 
